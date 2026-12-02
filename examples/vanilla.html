@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Free Gmail Contact Form — Vanilla Example</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 480px; margin: 3rem auto; padding: 0 1rem; }
+      label { display: block; margin-top: 1rem; font-weight: 600; font-size: 0.9rem; }
+      input, textarea { width: 100%; padding: 0.6rem; margin-top: 0.25rem; box-sizing: border-box; }
+      button { margin-top: 1.25rem; padding: 0.7rem 1.2rem; cursor: pointer; }
+      #status { margin-top: 1rem; font-size: 0.9rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Contact</h1>
+    <form id="contact-form">
+      <!-- Honeypot field (hidden from humans, traps spam bots) -->
+      <input type="text" name="website" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true" />
+
+      <label for="name">Name</label>
+      <input id="name" name="name" type="text" required maxlength="120" />
+
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" required maxlength="160" />
+
+      <label for="message">Message</label>
+      <textarea id="message" name="message" rows="5" required maxlength="5000"></textarea>
+
+      <button type="submit" id="submit-btn">Send message</button>
+      <p id="status" role="status" aria-live="polite"></p>
+    </form>
+
+    <script>
+      // Replace with YOUR own Google Apps Script Web App URL (/exec)
+      const ENDPOINT = "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec";
+
+      const form = document.getElementById("contact-form");
+      const btn = document.getElementById("submit-btn");
+      const status = document.getElementById("status");
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (form.website.value) return;
+
+        btn.disabled = true;
+        status.textContent = "Sending...";
+
+        try {
+          // IMPORTANT: Use text/plain;charset=utf-8 to avoid CORS preflight (OPTIONS)
+          const res = await fetch(ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              name: form.name.value.trim(),
+              email: form.email.value.trim(),
+              message: form.message.value.trim(),
+              website: form.website.value
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || data.ok !== true) throw new Error(data.error || "Send failed");
+
+          form.reset();
+          status.textContent = "Message sent!";
+        } catch (err) {
+          status.textContent = "Error: " + err.message;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
